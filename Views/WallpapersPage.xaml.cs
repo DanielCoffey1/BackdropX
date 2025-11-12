@@ -1,0 +1,174 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using BackdropX.Models;
+using BackdropX.ViewModels;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using Windows.UI;
+
+namespace BackdropX.Views;
+
+public sealed partial class WallpapersPage : Page
+{
+    private readonly WallpapersViewModel _viewModel;
+    private CancellationTokenSource? _cancellationTokenSource;
+
+    public WallpapersPage()
+    {
+        this.InitializeComponent();
+        _viewModel = new WallpapersViewModel();
+        this.DataContext = _viewModel;
+        
+        Loaded += WallpapersPage_Loaded;
+        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+    }
+
+    private async void WallpapersPage_Loaded(object sender, RoutedEventArgs e)
+    {
+        await LoadWallpapersAsync();
+    }
+
+    public async void Refresh()
+    {
+        await LoadWallpapersAsync();
+    }
+
+    private async Task LoadWallpapersAsync()
+    {
+        _cancellationTokenSource?.Cancel();
+        _cancellationTokenSource = new CancellationTokenSource();
+
+        WallpapersGrid.ItemsSource = null;
+        await _viewModel.LoadWallpapersAsync(_cancellationTokenSource.Token);
+        WallpapersGrid.ItemsSource = _viewModel.Wallpapers;
+    }
+
+    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(WallpapersViewModel.IsLoading))
+        {
+            LoadingRing.IsActive = _viewModel.IsLoading;
+            WallpapersGrid.Visibility = _viewModel.IsLoading ? Visibility.Collapsed : Visibility.Visible;
+        }
+        else if (e.PropertyName == nameof(WallpapersViewModel.ErrorMessage))
+        {
+            if (!string.IsNullOrEmpty(_viewModel.ErrorMessage))
+            {
+                ErrorText.Text = _viewModel.ErrorMessage;
+                ErrorBorder.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                ErrorBorder.Visibility = Visibility.Collapsed;
+            }
+        }
+    }
+
+    private async void SetWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.Tag is WallpaperItem wallpaper)
+        {
+            try
+            {
+                button.IsEnabled = false;
+                button.Content = "Setting...";
+                
+                await _viewModel.SetWallpaperAsync(wallpaper);
+                
+                // Show success toast (simple inline message)
+                ShowToast("Wallpaper set successfully!");
+            }
+            catch (Exception ex)
+            {
+                ShowToast($"Error: {ex.Message}");
+            }
+            finally
+            {
+                button.IsEnabled = true;
+                button.Content = "Set as Background";
+            }
+        }
+    }
+
+    private void ShowToast(string message)
+    {
+        ErrorText.Text = message;
+        ErrorBorder.Background = new SolidColorBrush(Color.FromArgb(255, 0, 120, 212));
+        ErrorBorder.Visibility = Visibility.Visible;
+        
+        // Auto-hide after 3 seconds
+        var timer = new DispatcherTimer();
+        timer.Interval = TimeSpan.FromSeconds(3);
+        timer.Tick += (s, e) =>
+        {
+            ErrorBorder.Visibility = Visibility.Collapsed;
+            timer.Stop();
+        };
+        timer.Start();
+    }
+
+    private void Card_PointerEntered(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (sender is Grid grid)
+        {
+            // Find the HoverOverlay Border in the Grid's children
+            var overlay = FindChild<Border>(grid, "HoverOverlay");
+            if (overlay != null)
+            {
+                var animation = new DoubleAnimation
+                {
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(200)
+                };
+                Storyboard.SetTarget(animation, overlay);
+                Storyboard.SetTargetProperty(animation, "Opacity");
+                var storyboard = new Storyboard();
+                storyboard.Children.Add(animation);
+                storyboard.Begin();
+            }
+        }
+    }
+
+    private void Card_PointerExited(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        if (sender is Grid grid)
+        {
+            var overlay = FindChild<Border>(grid, "HoverOverlay");
+            if (overlay != null)
+            {
+                var animation = new DoubleAnimation
+                {
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(200)
+                };
+                Storyboard.SetTarget(animation, overlay);
+                Storyboard.SetTargetProperty(animation, "Opacity");
+                var storyboard = new Storyboard();
+                storyboard.Children.Add(animation);
+                storyboard.Begin();
+            }
+        }
+    }
+
+    private static T? FindChild<T>(DependencyObject parent, string name) where T : DependencyObject
+    {
+        if (parent == null) return null;
+
+        for (int i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is T t && (child as FrameworkElement)?.Name == name)
+                return t;
+
+            var childOfChild = FindChild<T>(child, name);
+            if (childOfChild != null)
+                return childOfChild;
+        }
+
+        return null;
+    }
+}
+

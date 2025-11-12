@@ -1,0 +1,63 @@
+﻿<Window x:Class="BackdropX.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BackdropX">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="72"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar -->
+        <Border Grid.Column="0" Background="{ThemeResource SystemControlAcrylicWindowBrush}">
+            <StackPanel Orientation="Vertical" Spacing="8" Padding="8">
+                <Button x:ConnectionId='4' x:Name="WallpapersTab" 
+                        Content="🎨" 
+                        FontSize="24"
+                        Width="56" 
+                        Height="56"
+                        CornerRadius="12"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        ToolTipService.ToolTip="Wallpapers"
+                                                   />
+            </StackPanel>
+        </Border>
+
+        <!-- Content Area -->
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Top Bar -->
+            <Border Grid.Row="0" 
+                    Background="{ThemeResource SystemControlAcrylicWindowBrush}"
+                    Padding="16,12">
+                <Grid>
+                    <TextBlock Text="BackdropX" 
+                               FontSize="18" 
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <Button x:ConnectionId='3' x:Name="RefreshButton"
+                            Content="↻"
+                            FontSize="18"
+                            Width="36"
+                            Height="36"
+                            CornerRadius="8"
+                            HorizontalAlignment="Right"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTipService.ToolTip="Refresh"
+                                                       />
+                </Grid>
+            </Border>
+
+            <!-- Page Content -->
+            <Frame x:ConnectionId='2' x:Name="ContentFrame" Grid.Row="1"                                                 />
+        </Grid>
+    </Grid>
+</Window>
+
+
