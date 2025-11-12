@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using BackdropX.Models;
+using BackdropX.Services;
 using BackdropX.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -44,6 +45,17 @@ public sealed partial class WallpapersPage : Page
         {
             PurityComboBox.SelectedIndex = 0;
         }
+        if (ColorComboBox.Items.Count > 0)
+        {
+            ColorComboBox.SelectedIndex = 0;
+        }
+        
+        // Display detected resolution and aspect ratio
+        var resolution = DisplayService.GetScreenResolution();
+        var aspectRatio = DisplayService.GetAspectRatioName();
+        ResolutionText.Text = $"{resolution} ({aspectRatio})";
+        _viewModel.ScreenResolution = resolution;
+        
         await LoadWallpapersAsync();
     }
 
@@ -302,6 +314,15 @@ public sealed partial class WallpapersPage : Page
         if (PurityComboBox.SelectedItem is ComboBoxItem item && item.Tag is string purity)
         {
             _viewModel.SelectedPurity = string.IsNullOrEmpty(purity) ? null : purity;
+            await LoadWallpapersAsync();
+        }
+    }
+
+    private async void ColorComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ColorComboBox.SelectedItem is ComboBoxItem item && item.Tag is string color)
+        {
+            _viewModel.SelectedColor = string.IsNullOrEmpty(color) ? null : color;
             await LoadWallpapersAsync();
         }
     }

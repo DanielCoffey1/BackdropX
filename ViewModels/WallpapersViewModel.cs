@@ -5,10 +5,13 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading;
 using System.Threading.Tasks;
 using BackdropX.Models;
 using BackdropX.Services;
+using Windows.Graphics.Imaging;
+using Windows.Storage.Streams;
 
 namespace BackdropX.ViewModels;
 
@@ -23,6 +26,7 @@ public class WallpapersViewModel : INotifyPropertyChanged
     private string? _searchQuery;
     private string? _selectedCategory;
     private string? _selectedPurity;
+    private string? _selectedColor;
 
     public ObservableCollection<WallpaperItem> Wallpapers { get; } = new();
 
@@ -61,6 +65,13 @@ public class WallpapersViewModel : INotifyPropertyChanged
         get => _selectedPurity;
         set => SetProperty(ref _selectedPurity, value);
     }
+
+    public string? SelectedColor
+    {
+        get => _selectedColor;
+        set => SetProperty(ref _selectedColor, value);
+    }
+
     public bool IsLoading
     {
         get => _isLoading;
@@ -79,9 +90,19 @@ public class WallpapersViewModel : INotifyPropertyChanged
         set => SetProperty(ref _errorMessage, value);
     }
 
+    private string? _screenResolution;
+
     public WallpapersViewModel()
     {
         _client = new WallhavenClient();
+        // Automatically detect and set screen resolution
+        _screenResolution = DisplayService.GetScreenResolution();
+    }
+
+    public string? ScreenResolution
+    {
+        get => _screenResolution;
+        set => SetProperty(ref _screenResolution, value);
     }
 
     public async Task LoadWallpapersAsync(CancellationToken cancellationToken = default)
@@ -99,6 +120,8 @@ public class WallpapersViewModel : INotifyPropertyChanged
                 query: combinedQuery,
                 categories: null, // Don't use categories parameter, use search instead
                 purity: _selectedPurity,
+                resolutions: null, // Don't filter by resolution - show all wallpapers
+                colors: _selectedColor,
                 cancellationToken: cancellationToken);
             var wallpapers = response.Data;
             
@@ -145,6 +168,8 @@ public class WallpapersViewModel : INotifyPropertyChanged
                 query: combinedQuery,
                 categories: null, // Don't use categories parameter, use search instead
                 purity: _selectedPurity,
+                resolutions: null, // Don't filter by resolution - show all wallpapers
+                colors: _selectedColor,
                 cancellationToken: cancellationToken);
             var wallpapers = response.Data;
             
@@ -195,18 +220,58 @@ public class WallpapersViewModel : INotifyPropertyChanged
             Directory.CreateDirectory(tempDir);
 
             var imageBytes = await _client.DownloadImageAsync(wallpaper.Path, cancellationToken);
-            var extension = Path.GetExtension(wallpaper.Path).TrimStart('.');
-            if (string.IsNullOrEmpty(extension))
-                extension = "jpg";
-
-            var filePath = Path.Combine(tempDir, $"{wallpaper.Id}.{extension}");
-            await File.WriteAllBytesAsync(filePath, imageBytes, cancellationToken);
+            
+            // Resize image to match screen resolution
+            var (targetWidth, targetHeight) = DisplayService.GetScreenResolutionDimensions();
+            var resizedBytes = await ImageResizer.ResizeImageAsync(imageBytes, targetWidth, targetHeight);
+            
+            // Always save as BMP for Windows wallpaper API compatibility
+            var filePath = Path.Combine(tempDir, $"{wallpaper.Id}.bmp");
+            
+            // Convert to BMP format for Windows wallpaper API
+            var bmpBytes = await ConvertToBmpAsync(resizedBytes);
+            await File.WriteAllBytesAsync(filePath, bmpBytes, cancellationToken);
 
             WallpaperSetter.SetWallpaper(filePath);
         }
         catch (Exception ex)
         {
             throw new Exception($"Failed to set wallpaper: {ex.Message}", ex);
+        }
+    }
+
+    private async Task<byte[]> ConvertToBmpAsync(byte[] imageBytes)
+    {
+        try
+        {
+            using var inputStream = new MemoryStream(imageBytes).AsRandomAccessStream();
+            var decoder = await BitmapDecoder.CreateAsync(inputStream);
+            
+            using var outputStream = new InMemoryRandomAccessStream();
+            var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.BmpEncoderId, outputStream);
+            
+            var pixelData = await decoder.GetPixelDataAsync();
+            encoder.SetPixelData(
+                decoder.BitmapPixelFormat,
+                decoder.BitmapAlphaMode,
+                decoder.PixelWidth,
+                decoder.PixelHeight,
+                decoder.DpiX,
+                decoder.DpiY,
+                pixelData.DetachPixelData());
+            
+            await encoder.FlushAsync();
+            
+            outputStream.Seek(0);
+            var buffer = new byte[outputStream.Size];
+            await outputStream.ReadAsync(buffer.AsBuffer(), (uint)outputStream.Size, InputStreamOptions.None);
+            
+            return buffer;
+        }
+        catch
+        {
+            // If conversion fails, return original (might work anyway)
+            return imageBytes;
         }
     }
 

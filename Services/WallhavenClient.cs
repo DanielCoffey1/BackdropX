@@ -23,6 +23,8 @@ public class WallhavenClient : IDisposable
         string? query = null, 
         string? categories = null,
         string? purity = null,
+        string? resolutions = null,
+        string? colors = null,
         string sorting = "toplist",
         string topRange = "1M",
         CancellationToken cancellationToken = default)
@@ -56,6 +58,16 @@ public class WallhavenClient : IDisposable
                 urlParams.Add($"purity={purity}");
             }
 
+            if (!string.IsNullOrEmpty(resolutions))
+            {
+                urlParams.Add($"resolutions={resolutions}");
+            }
+
+            if (!string.IsNullOrEmpty(colors))
+            {
+                urlParams.Add($"colors={Uri.EscapeDataString(colors)}");
+            }
+
             var url = $"{BaseUrl}?{string.Join("&", urlParams)}";
             var response = await _httpClient.GetFromJsonAsync<WallhavenResponse>(url, cancellationToken);
             return response ?? new WallhavenResponse { Data = new List<WallpaperItem>() };
@@ -68,7 +80,7 @@ public class WallhavenClient : IDisposable
 
     public async Task<WallhavenResponse> GetPopularWallpapersAsync(int page = 1, int perPage = 24, CancellationToken cancellationToken = default)
     {
-        return await GetWallpapersAsync(page, perPage, null, null, null, "toplist", "1M", cancellationToken);
+        return await GetWallpapersAsync(page, perPage, null, null, null, null, null, "toplist", "1M", cancellationToken);
     }
 
     public async Task<byte[]> DownloadImageAsync(string url, CancellationToken cancellationToken = default)
