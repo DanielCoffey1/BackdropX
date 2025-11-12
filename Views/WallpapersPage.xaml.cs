@@ -15,6 +15,7 @@ public sealed partial class WallpapersPage : Page
 {
     private readonly WallpapersViewModel _viewModel;
     private CancellationTokenSource? _cancellationTokenSource;
+    private bool _isLoadingMore = false;
 
     public WallpapersPage()
     {
@@ -46,12 +47,31 @@ public sealed partial class WallpapersPage : Page
         WallpapersGrid.ItemsSource = _viewModel.Wallpapers;
     }
 
-    private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private async void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(WallpapersViewModel.IsLoading))
         {
             LoadingRing.IsActive = _viewModel.IsLoading;
             WallpapersGrid.Visibility = _viewModel.IsLoading ? Visibility.Collapsed : Visibility.Visible;
+            
+            // After initial load completes, check if we need to preload more to make it scrollable
+            if (!_viewModel.IsLoading && _viewModel.Wallpapers.Count > 0)
+            {
+                await Task.Delay(100); // Wait for UI to update
+                await EnsureScrollableContent();
+            }
+        }
+        else if (e.PropertyName == nameof(WallpapersViewModel.IsLoadingMore))
+        {
+            // Show a subtle loading indicator at the bottom when loading more
+            _isLoadingMore = _viewModel.IsLoadingMore;
+            
+            // After loading more completes, check if we still need more content
+            if (!_viewModel.IsLoadingMore)
+            {
+                await Task.Delay(100); // Wait for UI to update
+                await EnsureScrollableContent();
+            }
         }
         else if (e.PropertyName == nameof(WallpapersViewModel.ErrorMessage))
         {
@@ -65,6 +85,66 @@ public sealed partial class WallpapersPage : Page
                 ErrorBorder.Visibility = Visibility.Collapsed;
             }
         }
+    }
+
+    private async Task EnsureScrollableContent()
+    {
+        // Keep loading more pages until we have scrollable content or run out of pages
+        while (!_isLoadingMore && !_viewModel.IsLoading)
+        {
+            var scrollViewer = WallpapersScrollViewer;
+            if (scrollViewer == null)
+                break;
+
+            var scrollableHeight = scrollViewer.ScrollableHeight;
+            var viewportHeight = scrollViewer.ViewportHeight;
+
+            // If content is not scrollable (or barely scrollable), load more
+            if (scrollableHeight <= 0 || scrollableHeight < viewportHeight * 1.5)
+            {
+                await LoadMoreWallpapersAsync();
+                await Task.Delay(200); // Wait for load to complete
+            }
+            else
+            {
+                // We have enough content to scroll, stop preloading
+                break;
+            }
+        }
+    }
+
+    private async void WallpapersScrollViewer_ViewChanged(object sender, Microsoft.UI.Xaml.Controls.ScrollViewerViewChangedEventArgs e)
+    {
+        if (_isLoadingMore || _viewModel.IsLoading)
+            return;
+
+        var scrollViewer = sender as ScrollViewer;
+        if (scrollViewer == null)
+            return;
+
+        // Check if we're near the bottom (within 500 pixels for more aggressive loading)
+        var scrollPosition = scrollViewer.VerticalOffset;
+        var maxScroll = scrollViewer.ScrollableHeight;
+        var viewportHeight = scrollViewer.ViewportHeight;
+        var threshold = 500.0;
+
+        // Load more when we're within threshold of the bottom, or when scrollable height is small
+        if (maxScroll > 0 && (maxScroll - scrollPosition < threshold || maxScroll < viewportHeight * 2))
+        {
+            // Load more wallpapers
+            await LoadMoreWallpapersAsync();
+        }
+    }
+
+    private async Task LoadMoreWallpapersAsync()
+    {
+        if (_isLoadingMore)
+            return;
+
+        _cancellationTokenSource?.Cancel();
+        _cancellationTokenSource = new CancellationTokenSource();
+
+        await _viewModel.LoadMoreWallpapersAsync(_cancellationTokenSource.Token);
     }
 
     private async void SetWallpaper_Click(object sender, RoutedEventArgs e)

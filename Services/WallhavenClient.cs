@@ -17,13 +17,13 @@ public class WallhavenClient : IDisposable
     };
     private const string BaseUrl = "https://wallhaven.cc/api/v1/search";
 
-    public async Task<List<WallpaperItem>> GetPopularWallpapersAsync(int page = 1, int perPage = 30, CancellationToken cancellationToken = default)
+    public async Task<WallhavenResponse> GetPopularWallpapersAsync(int page = 1, int perPage = 24, CancellationToken cancellationToken = default)
     {
         try
         {
             var url = $"{BaseUrl}?sorting=toplist&topRange=1M&page={page}&per_page={perPage}";
             var response = await _httpClient.GetFromJsonAsync<WallhavenResponse>(url, cancellationToken);
-            return response?.Data ?? new List<WallpaperItem>();
+            return response ?? new WallhavenResponse { Data = new List<WallpaperItem>() };
         }
         catch (Exception ex)
         {

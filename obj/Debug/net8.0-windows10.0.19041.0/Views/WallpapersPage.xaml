@@ -16,7 +16,7 @@
                 Margin="16,8"
                 CornerRadius="8"
                 Visibility="Collapsed">
-            <TextBlock x:ConnectionId='13' x:Name="ErrorText" 
+            <TextBlock x:ConnectionId='14' x:Name="ErrorText" 
                        Foreground="White"
                        TextWrapping="Wrap"/>
         </Border>
@@ -31,11 +31,13 @@
                       IsActive="False"/>
 
         <!-- Wallpapers Grid -->
-        <ScrollViewer Grid.Row="1" 
+        <ScrollViewer x:ConnectionId='4' x:Name="WallpapersScrollViewer"
+                      Grid.Row="1" 
                       ZoomMode="Disabled"
                       HorizontalScrollMode="Disabled"
-                      VerticalScrollMode="Auto">
-            <ItemsControl x:ConnectionId='4' x:Name="WallpapersGrid" 
+                      VerticalScrollMode="Auto"
+                                                                      >
+            <ItemsControl x:ConnectionId='5' x:Name="WallpapersGrid" 
                           Margin="16">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -47,13 +49,13 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate                                  >
-                        <Border x:ConnectionId='6' Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        <Border x:ConnectionId='7' Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 CornerRadius="12"
                                 Margin="8"
                                 Padding="0"
                                 BorderThickness="1"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-                            <Grid x:ConnectionId='7'                                      
+                            <Grid x:ConnectionId='8'                                      
                                                                     >
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="*"/>
@@ -61,7 +63,7 @@
                                 </Grid.RowDefinitions>
 
                                 <!-- Image -->
-                                <Image x:ConnectionId='8' Grid.Row="0"
+                                <Image x:ConnectionId='9' Grid.Row="0"
                                                                      
                                        Stretch="UniformToFill"
                                        HorizontalAlignment="Stretch"
@@ -76,11 +78,11 @@
                                     <StackPanel VerticalAlignment="Center"
                                                 HorizontalAlignment="Center"
                                                 Spacing="8">
-                                        <TextBlock x:ConnectionId='11'                           
+                                        <TextBlock x:ConnectionId='12'                           
                                                    Foreground="White"
                                                    FontSize="12"
                                                    HorizontalAlignment="Center"/>
-                                        <Button x:ConnectionId='12' Content="Set as Background"
+                                        <Button x:ConnectionId='13' Content="Set as Background"
                                                                           
                                                               
                                                 Background="#FF0078D4"
@@ -96,7 +98,7 @@
                                 <Border Grid.Row="1"
                                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                         Padding="8,4">
-                                    <TextBlock x:ConnectionId='10'                           
+                                    <TextBlock x:ConnectionId='11'                           
                                                FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                HorizontalAlignment="Center"/>

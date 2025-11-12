@@ -31,10 +31,12 @@
                       IsActive="False"/>
 
         <!-- Wallpapers Grid -->
-        <ScrollViewer Grid.Row="1" 
+        <ScrollViewer x:Name="WallpapersScrollViewer"
+                      Grid.Row="1" 
                       ZoomMode="Disabled"
                       HorizontalScrollMode="Disabled"
-                      VerticalScrollMode="Auto">
+                      VerticalScrollMode="Auto"
+                      ViewChanged="WallpapersScrollViewer_ViewChanged">
             <ItemsControl x:Name="WallpapersGrid" 
                           Margin="16">
                 <ItemsControl.ItemsPanel>
