@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BackdropX")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+684367325b0ee96d8aa1745e244731f27f900093")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5f49bd9cae4b0fdd51b031718f3a05d190bd15b3")]
 [assembly: System.Reflection.AssemblyProductAttribute("BackdropX")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BackdropX")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

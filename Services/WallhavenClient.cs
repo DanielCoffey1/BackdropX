@@ -17,11 +17,46 @@ public class WallhavenClient : IDisposable
     };
     private const string BaseUrl = "https://wallhaven.cc/api/v1/search";
 
-    public async Task<WallhavenResponse> GetPopularWallpapersAsync(int page = 1, int perPage = 24, CancellationToken cancellationToken = default)
+    public async Task<WallhavenResponse> GetWallpapersAsync(
+        int page = 1, 
+        int perPage = 24, 
+        string? query = null, 
+        string? categories = null,
+        string? purity = null,
+        string sorting = "toplist",
+        string topRange = "1M",
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var url = $"{BaseUrl}?sorting=toplist&topRange=1M&page={page}&per_page={perPage}";
+            var urlParams = new List<string>
+            {
+                $"page={page}",
+                $"per_page={perPage}",
+                $"sorting={sorting}"
+            };
+
+            if (sorting == "toplist" && !string.IsNullOrEmpty(topRange))
+            {
+                urlParams.Add($"topRange={topRange}");
+            }
+
+            if (!string.IsNullOrEmpty(query))
+            {
+                urlParams.Add($"q={Uri.EscapeDataString(query)}");
+            }
+
+            if (!string.IsNullOrEmpty(categories))
+            {
+                urlParams.Add($"categories={categories}");
+            }
+
+            if (!string.IsNullOrEmpty(purity))
+            {
+                urlParams.Add($"purity={purity}");
+            }
+
+            var url = $"{BaseUrl}?{string.Join("&", urlParams)}";
             var response = await _httpClient.GetFromJsonAsync<WallhavenResponse>(url, cancellationToken);
             return response ?? new WallhavenResponse { Data = new List<WallpaperItem>() };
         }
@@ -29,6 +64,11 @@ public class WallhavenClient : IDisposable
         {
             throw new Exception($"Failed to fetch wallpapers: {ex.Message}", ex);
         }
+    }
+
+    public async Task<WallhavenResponse> GetPopularWallpapersAsync(int page = 1, int perPage = 24, CancellationToken cancellationToken = default)
+    {
+        return await GetWallpapersAsync(page, perPage, null, null, null, "toplist", "1M", cancellationToken);
     }
 
     public async Task<byte[]> DownloadImageAsync(string url, CancellationToken cancellationToken = default)

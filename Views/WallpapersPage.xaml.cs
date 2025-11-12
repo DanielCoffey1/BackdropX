@@ -16,6 +16,7 @@ public sealed partial class WallpapersPage : Page
     private readonly WallpapersViewModel _viewModel;
     private CancellationTokenSource? _cancellationTokenSource;
     private bool _isLoadingMore = false;
+    private DispatcherTimer? _searchDebounceTimer;
 
     public WallpapersPage()
     {
@@ -25,10 +26,24 @@ public sealed partial class WallpapersPage : Page
         
         Loaded += WallpapersPage_Loaded;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+        // Set up search debounce timer
+        _searchDebounceTimer = new DispatcherTimer();
+        _searchDebounceTimer.Interval = TimeSpan.FromMilliseconds(500);
+        _searchDebounceTimer.Tick += SearchDebounceTimer_Tick;
     }
 
     private async void WallpapersPage_Loaded(object sender, RoutedEventArgs e)
     {
+        // Set default category and purity to "All"
+        if (CategoryComboBox.Items.Count > 0)
+        {
+            CategoryComboBox.SelectedIndex = 0;
+        }
+        if (PurityComboBox.Items.Count > 0)
+        {
+            PurityComboBox.SelectedIndex = 0;
+        }
         await LoadWallpapersAsync();
     }
 
@@ -249,6 +264,46 @@ public sealed partial class WallpapersPage : Page
         }
 
         return null;
+    }
+
+    private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        // Debounce search to avoid too many API calls
+        _searchDebounceTimer?.Stop();
+        _searchDebounceTimer?.Start();
+    }
+
+    private async void SearchDebounceTimer_Tick(object? sender, object e)
+    {
+        _searchDebounceTimer?.Stop();
+        
+        var query = SearchTextBox.Text.Trim();
+        // Only update if different (to avoid unnecessary reloads)
+        if (_viewModel.SearchQuery != query)
+        {
+            _viewModel.SearchQuery = string.IsNullOrEmpty(query) ? null : query;
+            await LoadWallpapersAsync();
+        }
+    }
+
+    private async void CategoryComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CategoryComboBox.SelectedItem is ComboBoxItem item && item.Tag is string category)
+        {
+            _viewModel.SelectedCategory = string.IsNullOrEmpty(category) ? null : category;
+            // Clear the search box when category changes (category acts as the main filter)
+            SearchTextBox.Text = "";
+            await LoadWallpapersAsync();
+        }
+    }
+
+    private async void PurityComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PurityComboBox.SelectedItem is ComboBoxItem item && item.Tag is string purity)
+        {
+            _viewModel.SelectedPurity = string.IsNullOrEmpty(purity) ? null : purity;
+            await LoadWallpapersAsync();
+        }
     }
 }
 

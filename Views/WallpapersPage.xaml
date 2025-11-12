@@ -5,15 +5,96 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
+        <!-- Search and Filters Bar -->
+        <Border Grid.Row="0"
+                Background="{ThemeResource SystemControlAcrylicWindowBrush}"
+                Padding="16,12"
+                Margin="0,0,0,8">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Search Box -->
+                <TextBox x:Name="SearchTextBox"
+                         Grid.Column="0"
+                         PlaceholderText="Search wallpapers..."
+                         TextChanged="SearchTextBox_TextChanged"
+                         CornerRadius="8"
+                         Padding="12,8"
+                         FontSize="14"/>
+
+                <!-- Category Filter -->
+                <ComboBox x:Name="CategoryComboBox"
+                          Grid.Column="1"
+                          Width="180"
+                          PlaceholderText="Category"
+                          SelectionChanged="CategoryComboBox_SelectionChanged"
+                          CornerRadius="8"
+                          Padding="12,8">
+                    <ComboBoxItem Content="All" Tag=""/>
+                    <ComboBoxItem Content="Nature" Tag="nature"/>
+                    <ComboBoxItem Content="Abstract" Tag="abstract"/>
+                    <ComboBoxItem Content="Space" Tag="space"/>
+                    <ComboBoxItem Content="Technology" Tag="technology"/>
+                    <ComboBoxItem Content="Fantasy" Tag="fantasy"/>
+                    <ComboBoxItem Content="Sci-Fi" Tag="sci-fi"/>
+                    <ComboBoxItem Content="Architecture" Tag="architecture"/>
+                    <ComboBoxItem Content="Animals" Tag="animals"/>
+                    <ComboBoxItem Content="Landscape" Tag="landscape"/>
+                    <ComboBoxItem Content="City" Tag="city"/>
+                    <ComboBoxItem Content="Minimalist" Tag="minimalist"/>
+                    <ComboBoxItem Content="Dark" Tag="dark"/>
+                    <ComboBoxItem Content="Light" Tag="light"/>
+                    <ComboBoxItem Content="Gaming" Tag="gaming"/>
+                    <ComboBoxItem Content="Anime" Tag="anime"/>
+                    <ComboBoxItem Content="Cars" Tag="cars"/>
+                    <ComboBoxItem Content="Music" Tag="music"/>
+                    <ComboBoxItem Content="Food" Tag="food"/>
+                    <ComboBoxItem Content="Beach" Tag="beach"/>
+                    <ComboBoxItem Content="Forest" Tag="forest"/>
+                    <ComboBoxItem Content="Mountains" Tag="mountains"/>
+                    <ComboBoxItem Content="Ocean" Tag="ocean"/>
+                    <ComboBoxItem Content="Sunset" Tag="sunset"/>
+                    <ComboBoxItem Content="Cyberpunk" Tag="cyberpunk"/>
+                    <ComboBoxItem Content="Retro" Tag="retro"/>
+                    <ComboBoxItem Content="Vintage" Tag="vintage"/>
+                    <ComboBoxItem Content="Artistic" Tag="artistic"/>
+                    <ComboBoxItem Content="Geometric" Tag="geometric"/>
+                </ComboBox>
+
+                <!-- Purity Filter -->
+                <ComboBox x:Name="PurityComboBox"
+                          Grid.Column="2"
+                          Width="140"
+                          PlaceholderText="Purity"
+                          SelectionChanged="PurityComboBox_SelectionChanged"
+                          CornerRadius="8"
+                          Padding="12,8">
+                    <ComboBoxItem Content="All" Tag=""/>
+                    <ComboBoxItem Content="SFW Only" Tag="100"/>
+                    <ComboBoxItem Content="Sketchy Only" Tag="010"/>
+                    <ComboBoxItem Content="NSFW Only" Tag="001"/>
+                    <ComboBoxItem Content="SFW + Sketchy" Tag="110"/>
+                    <ComboBoxItem Content="SFW + NSFW" Tag="101"/>
+                    <ComboBoxItem Content="Sketchy + NSFW" Tag="011"/>
+                    <ComboBoxItem Content="All Purity" Tag="111"/>
+                </ComboBox>
+            </Grid>
+        </Border>
+
         <!-- Error Message -->
         <Border x:Name="ErrorBorder" 
-                Grid.Row="0"
+                Grid.Row="1"
                 Background="#FF4444"
                 Padding="12"
-                Margin="16,8"
+                Margin="16,0,16,8"
                 CornerRadius="8"
                 Visibility="Collapsed">
             <TextBlock x:Name="ErrorText" 
@@ -23,7 +104,7 @@
 
         <!-- Loading Indicator -->
         <ProgressRing x:Name="LoadingRing"
-                      Grid.Row="1"
+                      Grid.Row="2"
                       Width="48"
                       Height="48"
                       HorizontalAlignment="Center"
@@ -32,7 +113,7 @@
 
         <!-- Wallpapers Grid -->
         <ScrollViewer x:Name="WallpapersScrollViewer"
-                      Grid.Row="1" 
+                      Grid.Row="2" 
                       ZoomMode="Disabled"
                       HorizontalScrollMode="Disabled"
                       VerticalScrollMode="Auto"

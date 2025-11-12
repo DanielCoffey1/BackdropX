@@ -20,8 +20,47 @@ public class WallpapersViewModel : INotifyPropertyChanged
     private string? _errorMessage;
     private int _currentPage = 1;
     private bool _hasMorePages = true;
+    private string? _searchQuery;
+    private string? _selectedCategory;
+    private string? _selectedPurity;
 
     public ObservableCollection<WallpaperItem> Wallpapers { get; } = new();
+
+    public string? SearchQuery
+    {
+        get => _searchQuery;
+        set => SetProperty(ref _searchQuery, value);
+    }
+
+    public string? SelectedCategory
+    {
+        get => _selectedCategory;
+        set => SetProperty(ref _selectedCategory, value);
+    }
+
+    // Combined search query (category + user search)
+    private string? GetCombinedSearchQuery()
+    {
+        var queries = new List<string>();
+        
+        if (!string.IsNullOrEmpty(_selectedCategory))
+        {
+            queries.Add(_selectedCategory);
+        }
+        
+        if (!string.IsNullOrEmpty(_searchQuery))
+        {
+            queries.Add(_searchQuery);
+        }
+        
+        return queries.Count > 0 ? string.Join(" ", queries) : null;
+    }
+
+    public string? SelectedPurity
+    {
+        get => _selectedPurity;
+        set => SetProperty(ref _selectedPurity, value);
+    }
     public bool IsLoading
     {
         get => _isLoading;
@@ -54,7 +93,13 @@ public class WallpapersViewModel : INotifyPropertyChanged
 
         try
         {
-            var response = await _client.GetPopularWallpapersAsync(page: _currentPage, cancellationToken: cancellationToken);
+            var combinedQuery = GetCombinedSearchQuery();
+            var response = await _client.GetWallpapersAsync(
+                page: _currentPage, 
+                query: combinedQuery,
+                categories: null, // Don't use categories parameter, use search instead
+                purity: _selectedPurity,
+                cancellationToken: cancellationToken);
             var wallpapers = response.Data;
             
             Wallpapers.Clear();
@@ -94,7 +139,13 @@ public class WallpapersViewModel : INotifyPropertyChanged
         try
         {
             _currentPage++;
-            var response = await _client.GetPopularWallpapersAsync(page: _currentPage, cancellationToken: cancellationToken);
+            var combinedQuery = GetCombinedSearchQuery();
+            var response = await _client.GetWallpapersAsync(
+                page: _currentPage,
+                query: combinedQuery,
+                categories: null, // Don't use categories parameter, use search instead
+                purity: _selectedPurity,
+                cancellationToken: cancellationToken);
             var wallpapers = response.Data;
             
             if (wallpapers.Count == 0)
